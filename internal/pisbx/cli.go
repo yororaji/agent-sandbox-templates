@@ -29,8 +29,9 @@ const help = `{cli} — run {agent} inside Docker Sandboxes, talking only to hos
   {cli} rm NAME [--preserve | --discard]
   {cli} update
 
-Run setup before sandbox operations. The config.env file lives in
-${home}, $XDG_CONFIG_HOME/{cli}, or ~/.config/{cli}, in that order.
+Run setup before sandbox operations. Settings live in
+~/.config/yororaji/{cli}/config.env
+For upgrades, run "mise run migrate-config" from the repository before setup.
 
 {cli} run uses the Git checkout containing the working directory and its
 optional .git/sbx-mounts.json. {cli} attach uses the checkout and mounts
@@ -42,6 +43,7 @@ type commandRunner func(ctx context.Context, stdin io.Reader, stdout, stderr io.
 type app struct {
 	ctx        context.Context
 	template   agentTemplate
+	userHome   string
 	home       string
 	in         io.Reader
 	out, err   io.Writer
@@ -73,8 +75,7 @@ func (a *app) execute(args []string) error {
 		command, args = args[0], args[1:]
 	}
 	if command == "help" || command == "-h" || command == "--help" {
-		fmt.Fprint(a.out, strings.NewReplacer("{cli}", a.template.cli(), "{agent}", a.template.displayName,
-			"{home}", a.template.homeEnv()).Replace(help))
+		fmt.Fprint(a.out, strings.NewReplacer("{cli}", a.template.cli(), "{agent}", a.template.displayName).Replace(help))
 		return nil
 	}
 	switch command {
@@ -83,6 +84,13 @@ func (a *app) execute(args []string) error {
 		return fmt.Errorf("unknown command: %s (try: %s help)", command, a.template.cli())
 	}
 
+	if a.userHome == "" {
+		var err error
+		a.userHome, err = os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+	}
 	if a.home == "" {
 		var err error
 		a.home, err = a.template.stateHome()
@@ -215,6 +223,10 @@ func (a *app) reviewCommand(command string, args []string) error {
 		return err
 	}
 	return a.withLock(func() error { return action(name) })
+}
+
+func (t agentTemplate) configPath(home string) string {
+	return filepath.Join(home, ".config", "yororaji", t.cli(), "config.env")
 }
 
 func (t agentTemplate) stateHome() (string, error) {

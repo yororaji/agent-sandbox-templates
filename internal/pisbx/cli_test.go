@@ -50,7 +50,7 @@ func newTestApp(t *testing.T) (*app, *fakeSBX, *bytes.Buffer) {
 	t.Setenv("GIT_COMMITTER_EMAIL", "test@localhost")
 	fake := &fakeSBX{sandboxes: make(map[string]string), workspaces: make(map[string][]string)}
 	var output bytes.Buffer
-	a := &app{ctx: context.Background(), template: piTemplate, home: home, out: &output, err: &output, runCommand: fake.run}
+	a := &app{ctx: context.Background(), template: piTemplate, userHome: t.TempDir(), home: home, out: &output, err: &output, runCommand: fake.run}
 	return a, fake, &output
 }
 
@@ -372,7 +372,7 @@ func putFile(t *testing.T, path, data string) {
 
 func putConfig(t *testing.T, a *app, port string) {
 	t.Helper()
-	putFile(t, filepath.Join(a.home, "config.env"),
+	putFile(t, a.template.configPath(a.userHome),
 		"lmstudio_port="+port+"\nmodel_id=test-model\ncontext_window=8192\nmax_tokens=256\ncpus=2\nmemory=2g\n")
 	putFile(t, filepath.Join(a.home, "setup.stamp"), "2026-11-30T13:45:00Z\n")
 }
@@ -443,7 +443,7 @@ func lmPortWithResponse(t *testing.T, response string) string {
 func TestSetupIsExplicitAndDiscoversOneModel(t *testing.T) {
 	a, fake, _ := newTestApp(t)
 	port := lmPort(t)
-	path := filepath.Join(a.home, "config.env")
+	path := a.template.configPath(a.userHome)
 	putFile(t, path, "# keep this comment\nlmstudio_port="+port+"\nmodel_id=\n")
 	fake.balanced = true
 	requireError(t, a.execute([]string{"setup"}), "not deny-all")
@@ -582,7 +582,7 @@ func TestRunUsesCheckoutWithLegacyConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	putConfig(t, a, "1234")
-	path := filepath.Join(a.home, "config.env")
+	path := a.template.configPath(a.userHome)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

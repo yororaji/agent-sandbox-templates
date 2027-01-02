@@ -4,10 +4,23 @@
 
 ## Configuration
 
-`pi-sbx` uses `$PI_SBX_HOME`, then `$XDG_CONFIG_HOME/pi-sbx`, then
-`~/.config/pi-sbx` for local state.
+Setup creates `~/.config/yororaji/pi-sbx/config.env` or
+`~/.config/yororaji/opencode-sbx/config.env`. Neither CLI uses environment
+overrides for this file.
 
-- `config.env` — local settings (created once by `pi-sbx setup`)
+For an existing installation, close the CLIs and run `mise run migrate-config`
+from the repository root before setup. It looks for `config.env` in each
+state directory below. Keep any previous state overrides set for this step.
+The task moves Pi first, then OpenCode. It skips missing sources and can be
+rerun. It requires regular files and hard link support on the same filesystem
+to preserve permissions. If a destination exists, compare the files privately
+and move the unwanted copy aside before retrying.
+
+`pi-sbx` uses `$PI_SBX_HOME`, then `$XDG_CONFIG_HOME/pi-sbx`, then
+`~/.config/pi-sbx` for local state. OpenCode uses `$OPENCODE_SBX_HOME`,
+`$XDG_CONFIG_HOME/opencode-sbx`, then `~/.config/opencode-sbx`. These
+directories continue to hold the following files:
+
 - `kit/` — rendered sandbox kit
 - `setup.stamp` and `verified.stamp` — setup and verification records
 - per-sandbox records and optional updated image digest

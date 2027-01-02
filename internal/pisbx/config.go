@@ -35,10 +35,10 @@ const (
 )
 
 func (a *app) loadConfig() (config, error) {
-	path := filepath.Join(a.home, "config.env")
+	path := a.template.configPath(a.userHome)
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return config{}, fmt.Errorf("no config at %s. Run: %s setup", path, a.template.cli())
+		return config{}, fmt.Errorf("no config at %s. For upgrades run \"mise run migrate-config\" from the repository. For a new config run %s setup", path, a.template.cli())
 	}
 	if err != nil {
 		return config{}, err
@@ -159,7 +159,7 @@ func (a *app) loadKitConfig() (config, string, error) {
 		missing = "max_tokens"
 	}
 	if missing != "" {
-		return config{}, "", fmt.Errorf("set %s= in %s", missing, filepath.Join(a.home, "config.env"))
+		return config{}, "", fmt.Errorf("set %s= in %s", missing, a.template.configPath(a.userHome))
 	}
 	digest, err := a.readDigest()
 	return cfg, digest, err

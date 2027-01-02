@@ -1,2 +1,6 @@
 # This TOML file contains project-specific settings.
 # Add project-specific information here.
+
+[tasks.migrate-config]
+description = "Move the existing Pi and OpenCode config files into ~/.config/yororaji"
+run = "go run ./scripts/migrate-config"

@@ -124,8 +124,11 @@ func (a *app) setup(check, reset bool) error {
 		return nil
 	}
 
-	configPath := filepath.Join(a.home, "config.env")
+	configPath := a.template.configPath(a.userHome)
 	if _, err := os.Stat(configPath); errors.Is(err, fs.ErrNotExist) {
+		if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
+			return err
+		}
 		example, err := assets.Files.ReadFile(configExample)
 		if err != nil {
 			return err
