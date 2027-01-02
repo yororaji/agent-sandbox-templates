@@ -15,7 +15,7 @@ func TestOpenCodeBuildRunAndAttach(t *testing.T) {
 	a.template = openCodeTemplate
 	a.terminal = true
 	putConfig(t, a, "5678")
-	configPath := filepath.Join(a.home, "config.env")
+	configPath := a.template.configPath(a.userHome)
 	contents, err := os.ReadFile(configPath)
 	if err != nil {
 		t.Fatal(err)

@@ -11,6 +11,19 @@ host's LM Studio `/v1` API (default port `1234`). Use `pi-sbx` for Pi or
 - `git`
 - LM Studio serving on `127.0.0.1:1234` with a model loaded
 
+## Upgrade an existing setup
+
+Before running setup with the updated CLI, run this once from the repository
+root with the same environment you used for the old CLI:
+
+```bash
+mise run migrate-config
+```
+
+The task moves only the two [configuration files](docs/usage.md#configuration).
+It skips missing sources and stops on conflicts. Existing kits, setup records
+and sandbox sessions stay in place. Neither CLI reads the old path.
+
 ## OpenCode quickstart
 
 Start LM Studio on `127.0.0.1` with a tool-capable model loaded and API token
@@ -21,7 +34,7 @@ go install ./cmd/opencode-sbx
 opencode-sbx setup
 ```
 
-In `~/.config/opencode-sbx/config.env`, set `model_id` to the ID returned by
+In `~/.config/yororaji/opencode-sbx/config.env`, set `model_id` to the ID from
 `curl -fsS http://127.0.0.1:1234/v1/models`. Set `context_window` to the
 loaded context length and `max_tokens` to the desired output limit. `setup`
 fills `model_id` automatically when LM Studio reports exactly one model.
@@ -54,7 +67,7 @@ pi-sbx setup
 ```
 
 `setup` hardens global `sbx` host settings, initializes the `deny-all` network
-preset, and creates `~/.config/pi-sbx/config.env`. Edit `config.env` to set
+preset, and creates `~/.config/yororaji/pi-sbx/config.env`. Set
 your model limits:
 
 ```ini

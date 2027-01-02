@@ -15,7 +15,8 @@ array returned by:
 curl -fsS http://127.0.0.1:1234/v1/models
 ```
 
-Install the CLI and initialize its local state:
+[Migrate existing settings](../../README.md#upgrade-an-existing-setup)
+before setup. New installations use the following commands.
 
 ```bash
 go install ./cmd/opencode-sbx
@@ -23,8 +24,7 @@ opencode-sbx setup
 ```
 
 `setup` applies the shared Docker Sandboxes host settings and the `deny-all`
-network preset. It creates `config.env` in `$OPENCODE_SBX_HOME`,
-`$XDG_CONFIG_HOME/opencode-sbx`, or `~/.config/opencode-sbx`, in that order.
+network preset. It creates `~/.config/yororaji/opencode-sbx/config.env`.
 Edit these keys using the loaded model's ID and limits:
 
 ```ini
