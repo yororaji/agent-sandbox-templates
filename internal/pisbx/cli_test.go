@@ -172,7 +172,7 @@ func (s *fakeSBX) policy(out, stderr io.Writer, args []string) error {
 			return errors.New("policy ls must filter network or http rules")
 		}
 		if s.malformedPolicy {
-			fmt.Fprintln(out, "permission denied")
+			fmt.Fprintln(out, "private policy data")
 			return nil
 		}
 		defaults := slices.Contains(args, "default")
@@ -440,6 +440,34 @@ func lmPortWithResponse(t *testing.T, response string) string {
 	return server.URL[strings.LastIndex(server.URL, ":")+1:]
 }
 
+func TestSetupReportsModelStatusWithoutBody(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	var warnings bytes.Buffer
+	a.err = &warnings
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "private response", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	port := server.URL[strings.LastIndex(server.URL, ":")+1:]
+	putFile(t, a.template.configPath(a.userHome), "lmstudio_port="+port+"\nmodel_id=\n")
+	if err := a.execute([]string{"setup"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(warnings.String(), "HTTP 503") || strings.Contains(warnings.String(), "private response") {
+		t.Fatal("unexpected setup warning", warnings.String())
+	}
+}
+
+func TestSetupCheckKeepsMalformedPolicyPrivate(t *testing.T) {
+	a, fake, _ := newTestApp(t)
+	fake.malformedPolicy = true
+	err := a.execute([]string{"setup", "--check"})
+	requireError(t, err, "unexpected")
+	if strings.Contains(err.Error(), "private policy data") {
+		t.Fatal("printed raw policy output")
+	}
+}
+
 func TestSetupIsExplicitAndDiscoversOneModel(t *testing.T) {
 	a, fake, _ := newTestApp(t)
 	port := lmPort(t)
@@ -699,6 +727,21 @@ func TestRemoveFetchFailureRequiresExplicitDiscard(t *testing.T) {
 	}
 	if !fake.called("rm") || !missingFile(a.statePath("broken")) {
 		t.Fatal("explicit discard did not remove sandbox and record")
+	}
+}
+
+func TestSandboxBranchKeepsCommandError(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	failure := errors.New("exit status 128")
+	a.runCommand = func(_ context.Context, _ io.Reader, out, stderr io.Writer, _ string, _ ...string) error {
+		fmt.Fprintln(out, "private output")
+		fmt.Fprintln(stderr, "fatal: cannot open HEAD: Permission denied")
+		return failure
+	}
+	_, err := a.sandboxBranch("demo", guestCommand("demo", "git"))
+	requireError(t, err, "fatal: cannot open HEAD: Permission denied")
+	if !errors.Is(err, failure) || strings.Contains(err.Error(), "private output") {
+		t.Fatal("unexpected branch lookup error", err)
 	}
 }
 

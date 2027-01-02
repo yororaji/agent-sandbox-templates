@@ -200,7 +200,11 @@ func (a *app) setupModel(path string, cfg config) error {
 	}
 	ids, err := a.hostModelIDs(cfg.port)
 	if err != nil {
-		a.warn("LM Studio is not answering on 127.0.0.1:%s. Start it, then re-run setup or set model_id in config.env.", cfg.port)
+		reason := "could not read the LM Studio model list"
+		if status, ok := err.(modelHTTPStatus); ok {
+			reason = status.Error()
+		}
+		a.warn("%s on 127.0.0.1:%s. Check the server, then re-run setup or set model_id in config.env.", reason, cfg.port)
 		return nil
 	}
 	if len(ids) != 1 {

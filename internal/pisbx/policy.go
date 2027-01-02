@@ -98,7 +98,7 @@ func (a *app) preset() (string, error) {
 		}
 		rows, ok := policyRows(raw)
 		if !ok {
-			return "", fmt.Errorf("cannot prove the global preset is deny-all. Output: %s", raw)
+			return "", fmt.Errorf("cannot prove the global preset is deny-all: unexpected output from sbx policy ls --type %s. Check the sbx version and retry", kind)
 		}
 		if len(rows) != 0 {
 			return "allows", nil
