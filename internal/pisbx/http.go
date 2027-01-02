@@ -39,6 +39,12 @@ func parseModelIDs(raw []byte) ([]string, error) {
 	return ids, nil
 }
 
+type modelHTTPStatus int
+
+func (status modelHTTPStatus) Error() string {
+	return fmt.Sprintf("LM Studio models: HTTP %d", status)
+}
+
 func (a *app) hostModelIDs(port string) ([]string, error) {
 	req, err := http.NewRequestWithContext(a.ctx, http.MethodGet, "http://127.0.0.1:"+port+"/v1/models", nil)
 	if err != nil {
@@ -50,7 +56,7 @@ func (a *app) hostModelIDs(port string) ([]string, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("LM Studio models: HTTP %d", res.StatusCode)
+		return nil, modelHTTPStatus(res.StatusCode)
 	}
 	const maxSize = 8 << 20
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxSize+1))

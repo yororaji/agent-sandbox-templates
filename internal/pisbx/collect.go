@@ -70,7 +70,7 @@ func (a *app) sandboxBranch(name string, guestGit []string) (string, error) {
 	raw, err := a.sbxOutput(append(guestGit, "symbolic-ref", "-q", "HEAD")...)
 	branch, ok := strings.CutPrefix(strings.TrimSuffix(string(raw), "\n"), "refs/heads/")
 	if err != nil || !ok || branch == "" {
-		return "", fmt.Errorf("sandbox %s has a detached or unreadable HEAD; check out its work branch inside the sandbox", name)
+		return "", errors.Join(fmt.Errorf("sandbox %s has a detached or unreadable HEAD. Check sandbox access and check out its work branch", name), err)
 	}
 	return branch, nil
 }
