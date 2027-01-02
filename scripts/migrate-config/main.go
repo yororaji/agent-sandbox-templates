@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	if err := pisbx.MigrateConfigs(); err != nil {
+	if err := pisbx.MigrateConfigs(os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

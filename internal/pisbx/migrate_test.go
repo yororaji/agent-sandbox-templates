@@ -1,6 +1,7 @@
 package pisbx
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -17,9 +18,16 @@ func TestMigrateConfigs(t *testing.T) {
 		putFile(t, filepath.Join(state, "config.env"), cli)
 		putFile(t, filepath.Join(state, "setup.stamp"), "keep")
 	}
-	for range 2 {
-		if err := MigrateConfigs(); err != nil {
+	for _, want := range []string{
+		"pi-sbx: migrated config.env\nopencode-sbx: migrated config.env\n",
+		"SKIP: no legacy configuration to migrate\n",
+	} {
+		var out bytes.Buffer
+		if err := MigrateConfigs(&out); err != nil {
 			t.Fatal(err)
+		}
+		if out.String() != want {
+			t.Fatalf("got %q, want %q", out.String(), want)
 		}
 	}
 	for _, cli := range []string{"pi-sbx", "opencode-sbx"} {
@@ -39,6 +47,50 @@ func TestMigrateConfigs(t *testing.T) {
 	}
 }
 
+func TestMigrationWithStateOverrides(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PI_SBX_HOME", filepath.Join(home, "pi"))
+	t.Setenv("OPENCODE_SBX_HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
+	var out bytes.Buffer
+	if err := MigrateConfigs(&out); err != nil || out.String() != "SKIP: no legacy configuration to migrate\n" {
+		t.Fatalf("empty: %q, %v", out.String(), err)
+	}
+	putFile(t, filepath.Join(home, "xdg", "opencode-sbx", "config.env"), "private")
+	out.Reset()
+	if err := MigrateConfigs(&out); err != nil || out.String() != "opencode-sbx: migrated config.env\n" {
+		t.Fatalf("mixed: %q, %v", out.String(), err)
+	}
+	putFile(t, filepath.Join(home, "pi", "config.env"), "private")
+	putFile(t, filepath.Join(home, "xdg", "opencode-sbx", "config.env", "child"), "private")
+	out.Reset()
+	requireError(t, MigrateConfigs(&out), "regular file and retry")
+	if out.String() != "pi-sbx: migrated config.env\n" {
+		t.Fatalf("partial: %q", out.String())
+	}
+}
+
+func TestMigrationAtDestination(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dst := piTemplate.configPath(home)
+	t.Setenv("PI_SBX_HOME", filepath.Dir(dst))
+	t.Setenv("OPENCODE_SBX_HOME", filepath.Join(home, "empty"))
+	var out bytes.Buffer
+	if err := os.MkdirAll(dst, 0700); err != nil {
+		t.Fatal(err)
+	}
+	requireError(t, MigrateConfigs(&out), "regular file")
+	if err := os.Remove(dst); err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, dst, "current")
+	if err := MigrateConfigs(&out); err != nil || out.String() != "SKIP: no legacy configuration to migrate\n" {
+		t.Fatalf("already migrated: %q, %v", out.String(), err)
+	}
+}
+
 func TestMigrationConflict(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -47,8 +99,10 @@ func TestMigrationConflict(t *testing.T) {
 	dst := piTemplate.configPath(home)
 	putFile(t, src, "old")
 	putFile(t, dst, "new")
-	if MigrateConfigs() == nil {
-		t.Fatal("accepted conflicting config")
+	var out bytes.Buffer
+	requireError(t, MigrateConfigs(&out), "move the unwanted copy aside")
+	if out.Len() != 0 {
+		t.Fatal(out.String())
 	}
 	for path, want := range map[string]string{src: "old", dst: "new"} {
 		data, err := os.ReadFile(path)
